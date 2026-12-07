@@ -8,7 +8,7 @@ app_license = "mit"
 # Apps
 # ------------------
 
-# required_apps = []
+required_apps = ["erpnext", "hrms"]
 
 # Each item in the list will be shown as an app in the apps page
 # add_to_apps_screen = [
@@ -167,6 +167,17 @@ app_license = "mit"
 # 	}
 # }
 
+# doc_events = {
+#     "Journal Entry": {
+#         "on_submit": "one_loan.api.loan.je_submitted",
+#         "before_cancel": "one_loan.api.loan.je_cancelled",
+#     },
+#     "Additional Salary": {
+#         "on_submit": "one_loan.api.loan.additional_salary_on_submit",
+#         "before_cancel": "one_loan.api.loan.additional_salary_on_cancel",
+#     },
+# }
+
 # Scheduled Tasks
 # ---------------
 
@@ -268,7 +279,7 @@ app_license = "mit"
 # on_social_login = "one_loan.auth.on_social_login"
 
 # Automatically update python controller files with type annotations for this app.
-# export_python_type_annotations = True
+export_python_type_annotations = True
 
 # default_log_clearing_doctypes = {
 # 	"Logging DocType Name": 30  # days to retain logs

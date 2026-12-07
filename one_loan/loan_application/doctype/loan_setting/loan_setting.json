@@ -1,0 +1,114 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "creation": "2026-12-04 16:45:36.736824",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "employee_loan_configuration_section",
+  "loan_disbursement_salary_component",
+  "maximum_employee_loan_amount",
+  "column_break_pdsd",
+  "loan_recovery_salary_component",
+  "employee_loan_eligibility_criteria",
+  "section_break_nrht",
+  "loan_accounting_configuration",
+  "loan_application_settings_section",
+  "allow_backdated_loan_application",
+  "auto_create_additional_salary"
+ ],
+ "fields": [
+  {
+   "description": "Minimum number of service days an employee must complete from their joining date to be eligible for a loan.",
+   "fieldname": "employee_loan_eligibility_criteria",
+   "fieldtype": "Int",
+   "label": "Employee Loan Eligibility Criteria"
+  },
+  {
+   "fieldname": "column_break_pdsd",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Maximum loan amount an employee is eligible to apply for, calculated as (Annual CTC \u00f7 12) \u00d7 configured percentage.",
+   "fieldname": "maximum_employee_loan_amount",
+   "fieldtype": "Int",
+   "label": "Maximum Employee Loan Amount"
+  },
+  {
+   "default": "0",
+   "description": "Allow employees to submit loan applications with past dates.",
+   "fieldname": "allow_backdated_loan_application",
+   "fieldtype": "Check",
+   "label": "Allow Backdated Loan Application"
+  },
+  {
+   "fieldname": "employee_loan_configuration_section",
+   "fieldtype": "Section Break",
+   "hide_border": 1,
+   "label": "Loan Configuration"
+  },
+  {
+   "fieldname": "loan_application_settings_section",
+   "fieldtype": "Section Break",
+   "label": "Loan Application Settings"
+  },
+  {
+   "fieldname": "loan_disbursement_salary_component",
+   "fieldtype": "Link",
+   "label": "Loan Disbursement Salary Component",
+   "link_filters": "[[\"Salary Component\",\"type\",\"=\",\"Earning\"]]",
+   "options": "Salary Component"
+  },
+  {
+   "fieldname": "loan_recovery_salary_component",
+   "fieldtype": "Link",
+   "label": "Loan Recovery Salary Component",
+   "link_filters": "[[\"Salary Component\",\"type\",\"=\",\"Deduction\"]]",
+   "options": "Salary Component"
+  },
+  {
+   "default": "0",
+   "fieldname": "auto_create_additional_salary",
+   "fieldtype": "Check",
+   "label": "Auto Create Additional Salary"
+  },
+  {
+   "fieldname": "section_break_nrht",
+   "fieldtype": "Section Break"
+  },
+  {
+   "description": "Configure loan receivable and payable accounts company-wise.",
+   "fieldname": "loan_accounting_configuration",
+   "fieldtype": "Table",
+   "label": "Loan Accounting Configuration",
+   "options": "Loan Accounting Configuration"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "issingle": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-07 09:54:25.873367",
+ "modified_by": "Administrator",
+ "module": "Loan Application",
+ "name": "Loan Setting",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

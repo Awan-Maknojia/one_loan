@@ -1,0 +1,377 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "autoname": "naming_series:",
+ "creation": "2026-12-05 10:09:14.400074",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "section_break_nbfp",
+  "naming_series",
+  "employee",
+  "employee_name",
+  "column_break_mprp",
+  "company",
+  "department",
+  "reason_section",
+  "repayment_type",
+  "is_cash",
+  "one_time_recovery_date",
+  "start_date",
+  "end_date",
+  "column_break_nquu",
+  "requested_loan_amount",
+  "monthly_installment_amount",
+  "repayment_period",
+  "description",
+  "approval_section",
+  "loan_approver",
+  "loan_approver_name",
+  "column_break_dcqy",
+  "posting_date",
+  "status",
+  "section_break_izkv",
+  "letter_head",
+  "column_break_jhtl",
+  "amended_from",
+  "loan_payment_schedule_tab",
+  "section_break_gopr",
+  "payment_plan",
+  "loan_disbursement_tab",
+  "reference_doctype",
+  "column_break_urtm",
+  "reference_name",
+  "connection_tab"
+ ],
+ "fields": [
+  {
+   "fieldname": "section_break_nbfp",
+   "fieldtype": "Section Break",
+   "label": "Employee Details"
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Loan Application",
+   "print_hide": 1,
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Series",
+   "no_copy": 1,
+   "options": "HR-LN-.YYYY.-",
+   "print_hide": 1,
+   "reqd": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "in_global_search": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Employee",
+   "options": "Employee",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "column_break_mprp",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fetch_from": "employee.employee_name",
+   "fieldname": "employee_name",
+   "fieldtype": "Data",
+   "in_global_search": 1,
+   "in_standard_filter": 1,
+   "label": "Employee Name",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "employee.company",
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "read_only": 1,
+   "remember_last_selected_value": 1,
+   "reqd": 1
+  },
+  {
+   "fetch_from": "employee.department",
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Department",
+   "options": "Department",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reason_section",
+   "fieldtype": "Section Break",
+   "label": "Reason"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Loan Reason",
+   "max_height": "100px",
+   "reqd": 1
+  },
+  {
+   "fieldname": "approval_section",
+   "fieldtype": "Section Break",
+   "label": "Approval"
+  },
+  {
+   "fieldname": "loan_approver",
+   "fieldtype": "Link",
+   "label": "Loan Approver",
+   "link_filters": "[[\"User\",\"role\",\"=\",\"Loan Approver\"]]",
+   "options": "User"
+  },
+  {
+   "fieldname": "loan_approver_name",
+   "fieldtype": "Data",
+   "label": "Loan Approver Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_dcqy",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Today",
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "reqd": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "default": "Open",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Status",
+   "no_copy": 1,
+   "options": "Open\nDisbursement\nApproved\nRejected\nCancelled",
+   "reqd": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "section_break_izkv",
+   "fieldtype": "Section Break",
+   "label": "Other Details"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "letter_head",
+   "fieldtype": "Link",
+   "ignore_user_permissions": 1,
+   "label": "Letter Head",
+   "options": "Letter Head",
+   "print_hide": 1
+  },
+  {
+   "fieldname": "column_break_jhtl",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "requested_loan_amount",
+   "fieldtype": "Currency",
+   "label": "Requested Loan Amount",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_nquu",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "repayment_type",
+   "fieldtype": "Select",
+   "label": "Repayment Type",
+   "options": "\nMonthly Installment\nOne Time Recovery",
+   "reqd": 1
+  },
+  {
+   "depends_on": "repayment_type",
+   "fieldname": "repayment_period",
+   "fieldtype": "Int",
+   "label": "Repayment Period ",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.repayment_type == \"One Time Recovery\"",
+   "description": "Select the date on which the full loan amount is expected to be recovered.",
+   "fieldname": "one_time_recovery_date",
+   "fieldtype": "Date",
+   "label": "One Time Recovery Date",
+   "mandatory_depends_on": "eval:doc.repayment_type == \"One Time Recovery\""
+  },
+  {
+   "fieldname": "loan_payment_schedule_tab",
+   "fieldtype": "Tab Break",
+   "label": "Payment Schedule"
+  },
+  {
+   "depends_on": "eval:doc.repayment_type == \"Monthly Installment\"",
+   "fieldname": "start_date",
+   "fieldtype": "Date",
+   "label": "Start Date",
+   "mandatory_depends_on": "eval:doc.repayment_type == \"Monthly Installment\""
+  },
+  {
+   "depends_on": "eval:doc.repayment_type == \"Monthly Installment\"",
+   "fieldname": "end_date",
+   "fieldtype": "Date",
+   "label": "End Date",
+   "read_only_depends_on": "eval:doc.repayment_type == \"Monthly Installment\""
+  },
+  {
+   "depends_on": "eval:doc.repayment_type == \"Monthly Installment\"",
+   "fieldname": "monthly_installment_amount",
+   "fieldtype": "Currency",
+   "label": "Monthly Installment Amount",
+   "mandatory_depends_on": "eval:doc.repayment_type == \"Monthly Installment\"",
+   "non_negative": 1
+  },
+  {
+   "default": "0",
+   "depends_on": "repayment_type",
+   "fieldname": "is_cash",
+   "fieldtype": "Check",
+   "label": "is Cash"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "payment_plan",
+   "fieldtype": "Table",
+   "label": "Loan Payment Plan",
+   "options": "Loan Repayment Schedule"
+  },
+  {
+   "fieldname": "connection_tab",
+   "fieldtype": "Tab Break",
+   "label": "Connection",
+   "show_dashboard": 1
+  },
+  {
+   "fieldname": "section_break_gopr",
+   "fieldtype": "Section Break",
+   "hide_border": 1
+  },
+  {
+   "fieldname": "loan_disbursement_tab",
+   "fieldtype": "Tab Break",
+   "label": "Loan Disbursement"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "reference_doctype",
+   "fieldtype": "Select",
+   "label": "Reference DocType",
+   "options": "\nPayment Entry\nAdditional Salary\nJournal Entry",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "column_break_urtm",
+   "fieldtype": "Column Break"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "reference_name",
+   "fieldtype": "Dynamic Link",
+   "label": "Reference Name",
+   "options": "reference_doctype",
+   "permlevel": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "icon": "money-coins-1",
+ "index_web_pages_for_search": 1,
+ "is_submittable": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-07 16:48:21.999835",
+ "modified_by": "Administrator",
+ "module": "Loan Application",
+ "name": "Loan Application",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Loan Approver",
+   "select": 1,
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "HR Manager",
+   "select": 1,
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Employee",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "permlevel": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "HR Manager",
+   "select": 1,
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}
