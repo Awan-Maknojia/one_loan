@@ -2,8 +2,8 @@ const PATH = "one_loan.loan_application.doctype.loan_application.loan_applicatio
 frappe.ui.form.on("Loan Application", {
 	setup(frm) {
 		frm.make_methods = {
-			"Additional Salary": () => additional_salary_receivable(frm),
-			"Journal Entry": () => journal_entry_receivable(frm),
+			"Additional Salary": () => process_additional_salary(frm, "Receivable"),
+			"Journal Entry": () => process_journal_entry(frm, "Receivable")
 		};
 	},
 	refresh(frm) {
@@ -22,42 +22,6 @@ frappe.ui.form.on("Loan Application", {
 	},
 });
 
-function show_dialog(frm) {
-	let is_monthly = frm.doc.repayment_type == "Monthly Installment";
-	let reference_doctype = is_monthly && !frm.doc.is_cash ? "Additional Salary" : "Journal Entry";
-
-	let fields = [
-		{ fieldname: "repayment_type", fieldtype: "Data", label: "Repayment Type", read_only: 1, default: frm.doc.repayment_type },
-		{ fieldname: "repayment_period", fieldtype: "Int", label: "Repayment Period", read_only: 1, default: frm.doc.repayment_period },
-		{ fieldname: "reference_doctype", fieldtype: "Data", label: "Reference DocType", read_only: 1, default: reference_doctype },
-	];
-
-	if (is_monthly) {
-		fields.push(
-			{ fieldname: "start_date", fieldtype: "Date", label: "Start Date", read_only: 1, default: frm.doc.start_date },
-			{ fieldname: "end_date", fieldtype: "Date", label: "End Date", read_only: 1, default: frm.doc.end_date }
-		);
-	}
-
-	let dialog = new frappe.ui.Dialog({
-		title: "Repayment Schedule",
-		fields: fields,
-		primary_action_label: "Submit",
-		primary_action() {
-			frappe.call({
-				method: PATH + "generate_schedule",
-				args: { name: frm.doc.name, reference_doctype: reference_doctype },
-				callback() {
-					dialog.hide();
-					frm.reload_doc();
-				},
-			});
-		},
-	});
-
-	dialog.show();
-}
-
 function additional_salary_receivable(frm) {
 	let d = frm.doc;
 	let row = d.payment_plan.find(r => r.status === "Pending");
@@ -71,7 +35,7 @@ function additional_salary_receivable(frm) {
 	}
 
 	frappe.call({
-		method: PATH + "get_additional_salary_data",
+		method: PATH + "additional_salary_receivable",
 		args: { name: d.name, scheduled_date: row.scheduled_date },
 		freeze: true,
 		callback(r) {
@@ -88,68 +52,13 @@ function additional_salary_receivable(frm) {
 				as.ref_doctype = "Loan Application";
 				as.ref_docname = d.name;
 				frappe.set_route("Form", "Additional Salary", as.name);
-
 			});
 
 		},
 	});
 }
-
-function journal_entry_receivable(frm) {
-	let d = frm.doc;
-	let row = d.payment_plan.find(r => r.status === "Pending");
-	if (!row) {
-		frappe.msgprint(__("No pending installment found"));
-		return;
-	}
-	if (row.reference_doctype !== "Journal Entry") {
-		frappe.msgprint(__("Next installment is for {0}", [row.reference_doctype]));
-		return;
-	}
-
-	frappe.call({
-		method: PATH + "get_journal_entry_data",
-		args: { name: d.name },
-		freeze: true,
-		callback(r) {
-			if (!r.message) return;
-			let a = r.message;
-
-			frappe.model.with_doctype("Journal Entry", () => {
-				let je = frappe.model.get_new_doc("Journal Entry");
-
-				je.voucher_type = "Journal Entry";
-				je.company = d.company;
-				je.cheque_no = d.name;
-				je.cheque_date = row.scheduled_date;
-				je.user_remark = d.description;
-				je.custom_reference_doctype = "Loan Application"
-
-				let debit = frappe.model.add_child(je, "accounts");
-				debit.account = a.debit_account;
-				debit.debit_in_account_currency = row.amount;
-				if (a.debit_needs_party) {
-					debit.party_type = "Employee";
-					debit.party = d.employee;
-				}
-				debit.user_remark = `Loan repayment for ${d.employee_name} against ${d.description}. Installment No. ${row.idx}, scheduled for ${row.scheduled_date}, amount AED ${row.amount}. Reference: ${d.name}.`;
-
-				let credit = frappe.model.add_child(je, "accounts");
-				credit.account = a.credit_account;
-				credit.credit_in_account_currency = row.amount;
-				credit.user_remark = `Loan repayment received from ${d.employee_name} for installment ${row.idx}. Amount AED ${row.amount}. Ref: ${d.name}.`;
-
-				frappe.set_route("Form", "Journal Entry", je.name);
-			});
-		},
-	});
-}
-
 
 function show_loan_overview(frm) {
-
-	console.log("Is New:", frm.is_new());
-	console.log("Docstatus:", frm.doc.docstatus);
 
 	frm.layout.wrapper.find(".loan-overview-section").remove();
 
@@ -290,7 +199,6 @@ function show_loan_overview(frm) {
 	}
 }
 
-
 function show_entry_dialog(frm) {
 	let dialog = new frappe.ui.Dialog({
 		title: __("Disbursement"),
@@ -306,131 +214,185 @@ function show_entry_dialog(frm) {
 		primary_action_label: __("Disbursement"),
 		primary_action(values) {
 			dialog.hide();
-			if (values.payment_type === "Payment Entry") payment_entry_payable(frm);
-			if (values.payment_type === "Payroll") additional_salary_payable(frm);
-			if (values.payment_type === "Journal Entry") journal_entry_payable(frm);
+			if (values.payment_type === "Payment Entry") process_payment_entry(frm);
+			if (values.payment_type === "Payroll") process_additional_salary(frm, "Payable");
+			if (values.payment_type === "Journal Entry") process_journal_entry(frm, "Payable");
 		},
 	});
 	dialog.show();
 }
-function additional_salary_payable(frm) {
-	let d = frm.doc;
 
-	frappe.call({
-		method: PATH + "get_additional_salary_payable_data",
-		args: { name: d.name },
-		freeze: true,
-		callback(r) {
-			if (!r.message) return;
-			let a = r.message;
+function show_dialog(frm) {
+	let is_monthly = frm.doc.repayment_type == "Monthly Installment";
+	let reference_doctype = is_monthly && !frm.doc.is_cash ? "Additional Salary" : "Journal Entry";
 
-			frappe.model.with_doctype("Additional Salary", () => {
-				let salary = frappe.model.get_new_doc("Additional Salary");
+	let fields = [
+		{ fieldname: "repayment_type", fieldtype: "Data", label: "Repayment Type", read_only: 1, default: frm.doc.repayment_type },
+		{ fieldname: "repayment_period", fieldtype: "Int", label: "Repayment Period", read_only: 1, default: frm.doc.repayment_period },
+		{ fieldname: "reference_doctype", fieldtype: "Data", label: "Reference DocType", read_only: 1, default: reference_doctype },
+	];
 
-				salary.employee = d.employee;
-				salary.company = d.company;
-				salary.payroll_date = frappe.datetime.get_today();
-				salary.overwrite_salary_structure_amount = 0;
-				salary.salary_component = a.salary_component;
-				salary.amount = d.requested_loan_amount;
-				salary.ref_doctype = "Loan Application";
-				salary.ref_docname = d.name;
+	if (is_monthly) {
+		fields.push(
+			{ fieldname: "start_date", fieldtype: "Date", label: "Start Date", read_only: 1, default: frm.doc.start_date },
+			{ fieldname: "end_date", fieldtype: "Date", label: "End Date", read_only: 1, default: frm.doc.end_date }
+		);
+	}
 
-				frappe.set_route("Form", "Additional Salary", salary.name);
+	let dialog = new frappe.ui.Dialog({
+		title: "Repayment Schedule",
+		fields: fields,
+		primary_action_label: "Submit",
+		primary_action() {
+			frappe.call({
+				method: PATH + "generate_schedule",
+				args: { name: frm.doc.name, reference_doctype: reference_doctype },
+				callback() {
+					dialog.hide();
+					frm.reload_doc();
+				},
 			});
 		},
 	});
+
+	dialog.show();
 }
 
-function journal_entry_payable(frm) {
-	let d = frm.doc;
+function process_payment_entry(frm) {
+	frappe.model.open_mapped_doc({
+		method: PATH + "payment_entry_payable_for_loan",
+		frm: frm,
+	});
+}
 
+function process_journal_entry(frm, account_type) {
+	let d = frm.doc;
+	let is_receivable = account_type === "Receivable";
+	let is_payable = account_type === "Payable";
+	let row = null;
+
+	if (is_receivable) {
+		row = d.payment_plan.find(r => r.status === "Pending");
+		if (!row) {
+			frappe.msgprint(__("No pending installment found"));
+			return;
+		}
+		if (row.reference_doctype !== "Journal Entry") {
+			frappe.msgprint(__("Next installment is for {0}", [row.reference_doctype]));
+			return;
+		}
+	}
 	frappe.call({
-		method: PATH + "get_journal_entry_data",
-		args: { name: d.name },
+		method: PATH + "get_account_journal_entry",
+		args: {
+			name: d.name
+		},
 		freeze: true,
 		callback(r) {
 			if (!r.message) return;
 			let a = r.message;
-
-			frappe.db.get_value("Company", d.company, "default_bank_account").then(res => {
-				let bank_account = res.message.default_bank_account;
-				if (!bank_account) {
+			if (is_receivable) {
+				create_journal_entry(a.credit_account);
+			} else if (is_payable) {
+				if (!a.bank_account) {
 					frappe.msgprint(__("Set Default Bank Account for company {0}", [d.company]));
 					return;
 				}
-
+				create_journal_entry(a.bank_account);
+			}
+			function create_journal_entry(credit_account) {
 				frappe.model.with_doctype("Journal Entry", () => {
 					let je = frappe.model.get_new_doc("Journal Entry");
-
+					let amount;
+					if (is_receivable) {
+						amount = row.amount;
+					} else if (is_payable) {
+						amount = d.requested_loan_amount;
+					}
 					je.voucher_type = "Journal Entry";
 					je.company = d.company;
 					je.custom_reference_doctype = "Loan Application";
-					je.cheque_date = frappe.datetime.get_today();
 					je.cheque_no = d.name;
+					if (is_receivable) {
+						je.cheque_date = row.scheduled_date;
+					} else if (is_payable) {
+						je.cheque_date = frappe.datetime.get_today();
+					}
 					je.user_remark = d.description;
-
+					// Debit Row
 					let debit = frappe.model.add_child(je, "accounts");
 					debit.account = a.debit_account;
-					debit.debit_in_account_currency = d.requested_loan_amount;
+					debit.debit_in_account_currency = amount;
 					if (a.debit_needs_party) {
 						debit.party_type = "Employee";
 						debit.party = d.employee;
 					}
-					debit.user_remark = `Loan given to ${d.employee_name} for ${d.description}. Amount AED ${d.requested_loan_amount}. Ref: ${d.name}.`;
+					if (is_receivable) {
+						debit.user_remark = `Loan repayment for ${d.employee_name} against ${d.description}. Installment No. ${row.idx}, scheduled for ${row.scheduled_date}, amount AED ${amount}. Reference: ${d.name}.`;
+					} else if (is_payable) {
+						debit.user_remark = `Loan given to ${d.employee_name} for ${d.description}. Amount AED ${amount}. Ref: ${d.name}.`;
+					}
 
+					// Credit Row
 					let credit = frappe.model.add_child(je, "accounts");
-					credit.account = bank_account;
-					credit.credit_in_account_currency = d.requested_loan_amount;
-					credit.user_remark = `Loan paid to ${d.employee_name}. Amount AED ${d.requested_loan_amount}. Ref: ${d.name}.`;
-
+					credit.account = credit_account;
+					credit.credit_in_account_currency = amount;
+					if (is_receivable) {
+						credit.user_remark = `Loan repayment received from ${d.employee_name} for installment ${row.idx}. Amount AED ${amount}. Ref: ${d.name}.`;
+					} else if (is_payable) {
+						credit.user_remark = `Loan paid to ${d.employee_name}. Amount AED ${amount}. Ref: ${d.name}.`;
+					}
 					frappe.set_route("Form", "Journal Entry", je.name);
 				});
-			});
-		},
+			}
+		}
 	});
 }
-
-function payment_entry_payable(frm) {
+function process_additional_salary(frm, account_type) {
 	let d = frm.doc;
-
+	let is_receivable = account_type === "Receivable";
+	let is_payable = account_type === "Payable";
+	let row = null;
+	if (is_receivable) {
+		row = d.payment_plan.find(r => r.status === "Pending");
+		if (!row) {
+			frappe.msgprint(__("No pending installment found"));
+			return;
+		}
+		if (row.reference_doctype !== "Additional Salary") {
+			frappe.msgprint(__("Next installment is for {0}", [row.reference_doctype]));
+			return;
+		}
+	}
 	frappe.call({
-		method: PATH + "get_journal_entry_data",
-		args: { name: d.name },
+		method: PATH + "get_salary_component",
+		args: {
+			account_type: account_type
+		},
 		freeze: true,
 		callback(r) {
 			if (!r.message) return;
 			let a = r.message;
+			frappe.model.with_doctype("Additional Salary", () => {
+				let salary = frappe.model.get_new_doc("Additional Salary");
 
-			frappe.db.get_value("Company", d.company, "default_bank_account").then(res => {
-				let bank_account = res.message.default_bank_account;
-				if (!bank_account) {
-					frappe.msgprint(__("Set Default Bank Account for company {0}", [d.company]));
-					return;
+				salary.employee = d.employee;
+				salary.overwrite_salary_structure_amount = 0;
+				salary.salary_component = a;
+				salary.ref_doctype = "Loan Application";
+				salary.ref_docname = d.name;
+
+				if (is_receivable) {
+					salary.payroll_date = row.scheduled_date;
+					salary.amount = row.amount;
+				} else if (is_payable) {
+					salary.company = d.company;
+					salary.payroll_date = frappe.datetime.get_today();
+					salary.amount = d.requested_loan_amount;
 				}
 
-				frappe.new_doc("Payment Entry", {
-					payment_type: "Pay",
-					company: d.company,
-					posting_date: frappe.datetime.get_today(),
-					party_type: "Employee",
-					party: d.employee,
-					paid_from: bank_account,
-					paid_to: a.debit_account,
-					paid_amount: d.requested_loan_amount,
-					received_amount: d.requested_loan_amount,
-					reference_no: d.name,
-					reference_date: frappe.datetime.get_today(),
-					remarks: `Loan given to ${d.employee_name} for ${d.description}. Amount AED ${d.requested_loan_amount}. Ref: ${d.name}.`,
-				});
-
-				// re-apply the fields that Payment Entry clears or overwrites
-				setTimeout(() => {
-					cur_frm.set_value("party_type", "Employee");
-					cur_frm.set_value("party", d.employee);
-					setTimeout(() => cur_frm.set_value("paid_to", a.debit_account), 1500);
-				}, 1000);
+				frappe.set_route("Form", "Additional Salary", salary.name);
 			});
-		},
+		}
 	});
 }

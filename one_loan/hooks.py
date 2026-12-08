@@ -11,15 +11,14 @@ app_license = "mit"
 required_apps = ["erpnext", "hrms"]
 
 # Each item in the list will be shown as an app in the apps page
-# add_to_apps_screen = [
-# 	{
-# 		"name": "one_loan",
-# 		"logo": "/assets/one_loan/logo.png",
-# 		"title": "Loan Application",
-# 		"route": "/one_loan",
-# 		"has_permission": "one_loan.api.permission.has_app_permission",
-# 	}
-# ]
+add_to_apps_screen = [
+    {
+        "name": "one_loan",
+        "logo": "/files/loan.png",
+        "title": "Loan Application",
+        "route": "/desk/loan-application",
+    }
+]
 
 # The dock, the rail down the left of the desk, is a document rather than a hook. Author it in
 # Manage Dock on a developer-mode site and press Export to App, and it is written to
@@ -168,13 +167,17 @@ required_apps = ["erpnext", "hrms"]
 # }
 
 # doc_events = {
-#     "Journal Entry": {
-#         "on_submit": "one_loan.api.loan.je_submitted",
-#         "before_cancel": "one_loan.api.loan.je_cancelled",
-#     },
-#     "Additional Salary": {
-#         "on_submit": "one_loan.api.loan.additional_salary_on_submit",
-#         "before_cancel": "one_loan.api.loan.additional_salary_on_cancel",
+#     # "Additional Salary": {
+#     #     "on_submit": "one_loan.api.loan.additional_salary_on_submit",
+#     #     "before_cancel": "one_loan.api.loan.additional_salary_on_cancel",
+#     # },
+#     # "Journal Entry": {
+#     #     "on_submit": "one_loan.api.loan.journal_entry_on_submit",
+#     #     "before_cancel": "one_loan.api.loan.journal_entry_on_cancel",
+#     # },
+#     "Payment Entry": {
+#         "on_submit": "one_loan.api.loan.payment_entry_on_submit",
+#         "before_cancel": "one_loan.api.loan.payment_entry_on_cancel",
 #     },
 # }
 
@@ -279,7 +282,7 @@ required_apps = ["erpnext", "hrms"]
 # on_social_login = "one_loan.auth.on_social_login"
 
 # Automatically update python controller files with type annotations for this app.
-export_python_type_annotations = True
+# export_python_type_annotations = True
 
 # default_log_clearing_doctypes = {
 # 	"Logging DocType Name": 30  # days to retain logs

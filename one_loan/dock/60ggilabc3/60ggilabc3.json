@@ -1,0 +1,24 @@
+{
+ "app": "one_loan",
+ "creation": "2026-12-08 08:07:04.048807",
+ "docstatus": 0,
+ "doctype": "Dock",
+ "idx": 0,
+ "items": [
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "money-coins-1",
+   "link_to": "One Loan",
+   "link_type": "Sidebar",
+   "title": "Loan"
+  }
+ ],
+ "modified": "2026-12-08 08:13:01.331847",
+ "modified_by": "Administrator",
+ "mount_on": "one_loan",
+ "name": "60ggilabc3",
+ "owner": "Administrator",
+ "standard": 1,
+ "user": "Administrator"
+}

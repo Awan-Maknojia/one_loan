@@ -7,9 +7,6 @@ from frappe.model.document import Document
 from frappe.utils import add_months, date_diff, getdate, today , flt
 
 class LoanApplication(Document):
-	# begin: auto-generated types
-	# This code is auto-generated. Do not modify anything in this block.
-
 	from typing import TYPE_CHECKING
 
 	if TYPE_CHECKING:
@@ -39,40 +36,7 @@ class LoanApplication(Document):
 		requested_loan_amount: DF.Currency
 		start_date: DF.Date | None
 		status: DF.Literal["Open", "Disbursement", "Approved", "Rejected", "Cancelled"]
-	# end: auto-generated types
 
-	# begin: auto-generated types
-	# This code is auto-generated. Do not modify anything in this block.
-
-	from typing import TYPE_CHECKING
-
-	if TYPE_CHECKING:
-		from frappe.types import DF
-		from one_loan.loan_application.doctype.loan_repayment_schedule.loan_repayment_schedule import LoanRepaymentSchedule
-
-		amended_from: DF.Link | None
-		company: DF.Link
-		department: DF.Link | None
-		description: DF.SmallText
-		employee: DF.Link
-		employee_name: DF.Data | None
-		end_date: DF.Date | None
-		is_cash: DF.Check
-		letter_head: DF.Link | None
-		loan_approver: DF.Link | None
-		loan_approver_name: DF.Data | None
-		monthly_installment_amount: DF.Currency
-		naming_series: DF.Literal["HR-LN-.YYYY.-"]
-		one_time_recovery_date: DF.Date | None
-		payment_plan: DF.Table[LoanRepaymentSchedule]
-		posting_date: DF.Date
-		reference_doctype: DF.Literal["", "Payment Entry", "Additional Salary", "Journal Entry"]
-		reference_name: DF.DynamicLink | None
-		repayment_period: DF.Int
-		repayment_type: DF.Literal["", "Monthly Installment", "One Time Recovery"]
-		requested_loan_amount: DF.Currency
-		start_date: DF.Date | None
-		status: DF.Literal["Open", "Approved", "Rejected", "Cancelled"]
 
 	def validate(self):
 		employee = frappe.get_doc("Employee", self.employee)
@@ -117,97 +81,124 @@ class LoanApplication(Document):
 			self.repayment_period = 1
 			self.end_date = self.one_time_recovery_date
 	
-
 @frappe.whitelist()
 def generate_schedule(name, reference_doctype):
-	doc = frappe.get_doc("Loan Application", name)
-	doc.set("payment_plan", [])
+    doc = frappe.get_doc("Loan Application", name)
+    doc.set("payment_plan", [])
 
-	if doc.repayment_type == "Monthly Installment":
-		balance = doc.requested_loan_amount
+    if doc.repayment_type == "Monthly Installment":
+        balance = doc.requested_loan_amount
 
-		for i in range(doc.repayment_period):
-			amount = min(doc.monthly_installment_amount, balance)
-			balance = balance - amount
+        for i in range(doc.repayment_period):
+            amount = min(doc.monthly_installment_amount, balance)
+            balance = balance - amount
 
-			doc.append("payment_plan", {
-				"scheduled_date": add_months(doc.start_date, i),
-				"reference_doctype": reference_doctype,
-				"amount": amount,
-				"pending_amount": amount,
-				"paid_amount": 0,
-				"status": "Pending",
-			})
+            doc.append("payment_plan", {
+                "scheduled_date": add_months(doc.start_date, i),
+                "reference_doctype": reference_doctype,
+                "amount": amount,
+                "pending_amount": amount,
+                "paid_amount": 0,
+                "status": "Pending",
+            })
 
-	elif doc.repayment_type == "One Time Recovery":
-		doc.append("payment_plan", {
-			"scheduled_date": doc.one_time_recovery_date,
-			"reference_doctype": reference_doctype,
-			"amount": doc.requested_loan_amount,
-			"pending_amount": doc.requested_loan_amount,
-			"paid_amount": 0,
-			"status": "Pending",
-		})
+    elif doc.repayment_type == "One Time Recovery":
+        doc.append("payment_plan", {
+            "scheduled_date": doc.one_time_recovery_date,
+            "reference_doctype": reference_doctype,
+            "amount": doc.requested_loan_amount,
+            "pending_amount": doc.requested_loan_amount,
+            "paid_amount": 0,
+            "status": "Pending",
+        })
 
-	doc.save()
+    doc.save()
+
 
 @frappe.whitelist()
-def get_journal_entry_data(name):
+def payment_entry_payable_for_loan(source_name, target_doc=None, args=None):
+    loan = frappe.get_doc("Loan Application", source_name)
+
+    if loan.reference_name:
+        frappe.throw(f"Loan {source_name} is already paid out by {loan.reference_name}")
+
+    bank_account = frappe.db.get_value("Company", loan.company, "default_bank_account")
+    if not bank_account:
+        frappe.throw(f"Set Default Bank Account for company {loan.company}")
+
+    receivable = None
+    for row in frappe.get_single("Loan Setting").loan_accounting_configuration:
+        if row.company == loan.company:
+            receivable = row.loan_receivable_account
+    if not receivable:
+        frappe.throw(f"No Loan Accounting Configuration found for company {loan.company} in Loan Setting")
+
+    existing = frappe.db.exists("Payment Entry", {
+        "reference_no": source_name,
+        "payment_type": "Pay",
+        "docstatus": ["!=", 2],
+    })
+    if existing:
+        frappe.throw(f"Payment Entry {existing} already exists for this loan")
+
+    currency = frappe.db.get_value("Company", loan.company, "default_currency")
+    today = frappe.utils.today()
+
+    pe = frappe.new_doc("Payment Entry")
+    pe.payment_type = "Pay"
+    pe.company = loan.company
+    pe.posting_date = today
+    pe.party_type = "Employee"
+    pe.party = loan.employee
+    pe.party_name = loan.employee_name
+    pe.paid_from = bank_account
+    pe.paid_to = receivable
+    pe.paid_from_account_currency = currency
+    pe.paid_to_account_currency = currency
+    pe.source_exchange_rate = 1
+    pe.target_exchange_rate = 1
+    pe.paid_amount = loan.requested_loan_amount
+    pe.received_amount = loan.requested_loan_amount
+    pe.reference_no = source_name
+    pe.reference_date = today
+    pe.remarks = f"Loan given to {loan.employee_name} for {loan.description}. Amount AED {loan.requested_loan_amount}. Ref: {source_name}."
+
+    return pe  # not inserted
+
+@frappe.whitelist()
+def get_account_journal_entry(name):
     doc = frappe.get_doc("Loan Application", name)
 
-    config = None
     for row in frappe.get_single("Loan Setting").loan_accounting_configuration:
         if row.company == doc.company:
-            config = row
-            break
+            return {
+                "debit_account": row.loan_receivable_account,
+                "credit_account": row.loan_payable_account,
+                "bank_account": frappe.get_cached_value(
+                    "Company", doc.company, "default_bank_account"
+                ),
+                "debit_needs_party": needs_party(row.loan_receivable_account),
+                "credit_needs_party": needs_party(row.loan_payable_account),
+            }
 
-    if not config:
-        frappe.throw(f"No Loan Accounting Configuration found for company {doc.company}")
+    frappe.throw(f"No Loan Accounting Configuration found for company {doc.company}")
 
-    debit_account = config.loan_receivable_account
-    credit_account = config.loan_payable_account
-
-    if doc.is_cash:
-        credit_account = frappe.get_cached_value("Company", doc.company, "default_cash_account")
-        if not credit_account:
-            frappe.throw(f"Set Default Cash Account for company {doc.company}")
-
-    return {
-        "debit_account": debit_account,
-        "credit_account": credit_account,
-        "debit_needs_party": needs_party(debit_account),
-        "credit_needs_party": needs_party(credit_account),
-    }
 
 def needs_party(account):
     account_type = frappe.get_cached_value("Account", account, "account_type")
     return 1 if account_type in ("Receivable", "Payable") else 0
 
 @frappe.whitelist()
-def get_additional_salary_data(name, scheduled_date):
-    component = frappe.db.get_single_value("Loan Setting", "loan_recovery_salary_component")
+def get_salary_component(account_type):
+    component =  frappe.db.get_value("Loan Setting")
+    if account_type == "Receivable":
+        component = frappe.db.get_single_value(
+            "Loan Setting", "loan_recovery_salary_component"
+        )
+    elif account_type == "Payable":
+        component = frappe.db.get_single_value(
+            "Loan Setting", "loan_disbursement_salary_component"
+        )
     if not component:
-        frappe.throw("Set Loan Recovery Salary Component in Loan Setting")
-
-    existing = frappe.db.exists(
-        "Additional Salary",
-        {
-            "ref_doctype": "Loan Application",
-            "ref_docname": name,
-            "payroll_date": scheduled_date,
-            "docstatus": ["!=", 2],
-        },
-    )
-    if existing:
-        frappe.throw(f"Additional Salary {existing} already exists for the installment due {scheduled_date}")
-
-    return {"salary_component": component}
-
-
-@frappe.whitelist()
-def get_additional_salary_payable_data(name):
-    component = frappe.db.get_single_value("Loan Setting", "loan_disbursement_salary_component")
-    if not component:
-        frappe.throw("Set Loan Disbursement Salary Component in Loan Setting")
-
-    return {"salary_component": component}
+        frappe.throw("Set Salary Component in Loan Setting")
+    return component
