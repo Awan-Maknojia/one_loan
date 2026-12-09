@@ -11,8 +11,10 @@ frappe.ui.form.on("Loan Application", {
 
 		show_loan_overview(frm);
 
-		if (frm.doc.payment_plan.length) {
-			frm.add_custom_button(__("Fund Disbursement"), () => show_entry_dialog(frm));
+		if (frm.doc.payment_plan && frm.doc.payment_plan.length) {
+			if (frm.doc.status === "Open") {
+				frm.add_custom_button(__("Fund Disbursement"), () => show_entry_dialog(frm));
+			}
 		} else if (frm.doc.repayment_period) {
 			frm.add_custom_button(__("Payment Schedule"), () => show_dialog(frm));
 		}
@@ -21,43 +23,6 @@ frappe.ui.form.on("Loan Application", {
 		show_loan_overview(frm);
 	},
 });
-
-function additional_salary_receivable(frm) {
-	let d = frm.doc;
-	let row = d.payment_plan.find(r => r.status === "Pending");
-	if (!row) {
-		frappe.msgprint(__("No pending installment found"));
-		return;
-	}
-	if (row.reference_doctype !== "Additional Salary") {
-		frappe.msgprint(__("Next installment is for {0}", [row.reference_doctype]));
-		return;
-	}
-
-	frappe.call({
-		method: PATH + "additional_salary_receivable",
-		args: { name: d.name, scheduled_date: row.scheduled_date },
-		freeze: true,
-		callback(r) {
-			if (!r.message) return;
-			let a = r.message;
-			frappe.model.with_doctype("Additional Salary", () => {
-				let as = frappe.model.get_new_doc("Additional Salary");
-
-				as.employee = d.employee;
-				as.payroll_date = row.scheduled_date;
-				as.overwrite_salary_structure_amount = 0;
-				as.salary_component = a.salary_component;
-				as.amount = row.amount;
-				as.ref_doctype = "Loan Application";
-				as.ref_docname = d.name;
-				frappe.set_route("Form", "Additional Salary", as.name);
-			});
-
-		},
-	});
-}
-
 function show_loan_overview(frm) {
 
 	frm.layout.wrapper.find(".loan-overview-section").remove();
@@ -198,8 +163,9 @@ function show_loan_overview(frm) {
 		frm.layout.page.prepend(overview);
 	}
 }
-
 function show_entry_dialog(frm) {
+	if (frm.doc.status !== "Open") return;
+
 	let dialog = new frappe.ui.Dialog({
 		title: __("Disbursement"),
 		fields: [
@@ -214,14 +180,15 @@ function show_entry_dialog(frm) {
 		primary_action_label: __("Disbursement"),
 		primary_action(values) {
 			dialog.hide();
+
 			if (values.payment_type === "Payment Entry") process_payment_entry(frm);
 			if (values.payment_type === "Payroll") process_additional_salary(frm, "Payable");
 			if (values.payment_type === "Journal Entry") process_journal_entry(frm, "Payable");
 		},
 	});
+
 	dialog.show();
 }
-
 function show_dialog(frm) {
 	let is_monthly = frm.doc.repayment_type == "Monthly Installment";
 	let reference_doctype = is_monthly && !frm.doc.is_cash ? "Additional Salary" : "Journal Entry";
@@ -257,14 +224,12 @@ function show_dialog(frm) {
 
 	dialog.show();
 }
-
 function process_payment_entry(frm) {
 	frappe.model.open_mapped_doc({
 		method: PATH + "payment_entry_payable_for_loan",
 		frm: frm,
 	});
 }
-
 function process_journal_entry(frm, account_type) {
 	let d = frm.doc;
 	let is_receivable = account_type === "Receivable";

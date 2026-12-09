@@ -166,20 +166,20 @@ add_to_apps_screen = [
 # 	}
 # }
 
-# doc_events = {
-#     # "Additional Salary": {
-#     #     "on_submit": "one_loan.api.loan.additional_salary_on_submit",
-#     #     "before_cancel": "one_loan.api.loan.additional_salary_on_cancel",
-#     # },
-#     # "Journal Entry": {
-#     #     "on_submit": "one_loan.api.loan.journal_entry_on_submit",
-#     #     "before_cancel": "one_loan.api.loan.journal_entry_on_cancel",
-#     # },
-#     "Payment Entry": {
-#         "on_submit": "one_loan.api.loan.payment_entry_on_submit",
-#         "before_cancel": "one_loan.api.loan.payment_entry_on_cancel",
-#     },
-# }
+doc_events = {
+    "Payment Entry": {
+        "on_submit": "one_loan.api.loan.payment_entry_on_submit",
+        "before_cancel": "one_loan.api.loan.payment_entry_on_cancel",
+    },
+    "Additional Salary": {
+        "on_submit": "one_loan.api.loan.additional_salary_on_submit",
+        "before_cancel": "one_loan.api.loan.additional_salary_on_cancel",
+    },
+    "Journal Entry": {
+        "on_submit": "one_loan.api.loan.journal_entry_on_submit",
+        "before_cancel": "one_loan.api.loan.journal_entry_on_cancel",
+    },
+}
 
 # Scheduled Tasks
 # ---------------

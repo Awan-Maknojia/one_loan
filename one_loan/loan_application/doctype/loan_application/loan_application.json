@@ -40,7 +40,7 @@
   "payment_plan",
   "loan_disbursement_tab",
   "reference_doctype",
-  "column_break_urtm",
+  "column_break_anmc",
   "reference_name",
   "connection_tab"
  ],
@@ -276,22 +276,21 @@
   {
    "allow_on_submit": 1,
    "fieldname": "reference_doctype",
-   "fieldtype": "Select",
-   "label": "Reference DocType",
-   "options": "\nPayment Entry\nAdditional Salary\nJournal Entry",
-   "permlevel": 1
+   "fieldtype": "Link",
+   "label": "Refernce Doctype",
+   "options": "DocType",
+   "read_only": 1
   },
   {
-   "fieldname": "column_break_urtm",
+   "fieldname": "column_break_anmc",
    "fieldtype": "Column Break"
   },
   {
    "allow_on_submit": 1,
    "fieldname": "reference_name",
-   "fieldtype": "Dynamic Link",
-   "label": "Reference Name",
-   "options": "reference_doctype",
-   "permlevel": 1
+   "fieldtype": "Data",
+   "label": "Refernce Name",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
@@ -300,7 +299,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-08 09:54:35.624526",
+ "modified": "2026-12-08 12:29:26.725641",
  "modified_by": "Administrator",
  "module": "Loan Application",
  "name": "Loan Application",
