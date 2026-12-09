@@ -3,7 +3,8 @@ frappe.ui.form.on("Loan Application", {
 	setup(frm) {
 		frm.make_methods = {
 			"Additional Salary": () => process_additional_salary(frm, "Receivable"),
-			"Journal Entry": () => process_journal_entry(frm, "Receivable")
+			"Journal Entry": () => process_journal_entry(frm, "Receivable"),
+			"Payment Entry": () => payment_entry_validation(frm)
 		};
 	},
 	refresh(frm) {
@@ -360,4 +361,16 @@ function process_additional_salary(frm, account_type) {
 			});
 		}
 	});
+}
+function payment_entry_validation(frm) {
+	let d = frm.doc;
+	row = d.payment_plan.find(r => r.status === "Pending");
+	if (!row) {
+		frappe.msgprint(__("No pending installment found"));
+		return;
+	}
+	if (row.reference_doctype !== "Payment Entry") {
+		frappe.msgprint(__("Next installment is for {0}", [row.reference_doctype]));
+		return;
+	}
 }
